@@ -75,7 +75,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
-import java.io.InputStream;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -647,8 +646,8 @@ public class IngressReconciler implements Reconciler {
         if (!IngressSecretCache.getInstance().claimDomain(domain, namespace, ingressName)) {
             return;
         }
-        byte[] certificateChain = readStream(sslCrtAndKeyStream.getKeyCertChainInputStream());
-        byte[] privateKey = readStream(sslCrtAndKeyStream.getKeyInputStream());
+        byte[] certificateChain = IngressTlsStreams.read(sslCrtAndKeyStream.getKeyCertChainInputStream());
+        byte[] privateKey = IngressTlsStreams.read(sslCrtAndKeyStream.getKeyInputStream());
         CertificateMaterial material = new CertificateMaterial(domain, certificateChain, privateKey,
                 "kubernetes-ingress:" + namespace + "/" + ingressName, Instant.now());
         if (material.getRevision().equals(IngressSecretCache.getInstance().getTlsRevision(namespace, ingressName, domain))) {
@@ -676,14 +675,6 @@ public class IngressReconciler implements Reconciler {
             certificateCatalog.remove(domain);
         }
         LOG.info("Remove ssl config for domain {}", domain);
-    }
-
-    private static byte[] readStream(final InputStream input) throws IOException {
-        // A parser reuses one stream pair for every host of a TLS entry, so rewind before reading.
-        if (input.markSupported()) {
-            input.reset();
-        }
-        return input.readAllBytes();
     }
 
     private void updateUpstreamFromEndpoints(final V1Ingress v1Ingress) {
