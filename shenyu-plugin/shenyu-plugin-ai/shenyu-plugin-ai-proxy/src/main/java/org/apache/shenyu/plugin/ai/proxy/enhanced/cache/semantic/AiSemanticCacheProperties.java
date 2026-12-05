@@ -17,6 +17,8 @@
 
 package org.apache.shenyu.plugin.ai.proxy.enhanced.cache.semantic;
 
+import java.util.Objects;
+
 /**
  * Startup-only limits for the opt-in, local semantic response index.
  */
@@ -30,6 +32,8 @@ public final class AiSemanticCacheProperties {
 
     private static final int MAX_DIMENSIONS = 16_384;
 
+    private static final long MAX_LOOKUP_TIMEOUT_MILLIS = 10_000L;
+
     private boolean enabled;
 
     private double similarityThreshold = 0.95D;
@@ -41,6 +45,12 @@ public final class AiSemanticCacheProperties {
     private int maxScopes = 1_024;
 
     private int maxVectorDimensions = 3_072;
+
+    private long lookupTimeoutMillis = 500L;
+
+    private AiSemanticFailureMode failureMode = AiSemanticFailureMode.BYPASS;
+
+    private String knowledgeRevision = "";
 
     /**
      * Whether semantic matching is enabled.
@@ -163,5 +173,62 @@ public final class AiSemanticCacheProperties {
             throw new IllegalArgumentException("Semantic vector dimensions must be between 1 and 16384");
         }
         this.maxVectorDimensions = maxVectorDimensions;
+    }
+
+    /**
+     * Get the deadline for one embedding and index lookup.
+     *
+     * @return milliseconds
+     */
+    public long getLookupTimeoutMillis() {
+        return lookupTimeoutMillis;
+    }
+
+    /**
+     * Set the deadline for one embedding and index lookup.
+     *
+     * @param lookupTimeoutMillis positive milliseconds, at most ten seconds
+     */
+    public void setLookupTimeoutMillis(final long lookupTimeoutMillis) {
+        if (lookupTimeoutMillis <= 0 || lookupTimeoutMillis > MAX_LOOKUP_TIMEOUT_MILLIS) {
+            throw new IllegalArgumentException("Semantic lookup timeout must be between 1 and 10000 milliseconds");
+        }
+        this.lookupTimeoutMillis = lookupTimeoutMillis;
+    }
+
+    /**
+     * Get the behavior when an embedding or index lookup fails.
+     *
+     * @return failure mode
+     */
+    public AiSemanticFailureMode getFailureMode() {
+        return failureMode;
+    }
+
+    /**
+     * Set the behavior when an embedding or index lookup fails.
+     *
+     * @param failureMode failure mode, never null
+     */
+    public void setFailureMode(final AiSemanticFailureMode failureMode) {
+        this.failureMode = Objects.requireNonNull(failureMode, "failureMode must not be null");
+    }
+
+    /**
+     * Get the deployed knowledge-base revision bound into every partition.
+     *
+     * @return knowledge revision, empty when not bound
+     */
+    public String getKnowledgeRevision() {
+        return knowledgeRevision;
+    }
+
+    /**
+     * Set the deployed knowledge-base revision bound into every partition.
+     *
+     * @param knowledgeRevision knowledge revision, null is treated as empty
+     */
+    public void setKnowledgeRevision(final String knowledgeRevision) {
+        this.knowledgeRevision = Objects.isNull(knowledgeRevision) ? "" : knowledgeRevision;
     }
 }
